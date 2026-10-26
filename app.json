@@ -1,24 +1,48 @@
 {
   "expo": {
-    "name": "nutritrack-mobile",
+    "name": "NutriTrack Mobile",
     "slug": "nutritrack-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "NutriTrack usa la cámara para tu foto de perfil y para escanear códigos de barras.",
+        "NSMicrophoneUsageDescription": "NutriTrack puede usar el micrófono junto con la cámara.",
+        "NSPhotoLibraryUsageDescription": "NutriTrack accede a tu galería para elegir tu foto de perfil.",
+        "NSContactsUsageDescription": "NutriTrack accede a tus contactos para invitar y compartir estadísticas.",
+        "NSLocationWhenInUseUsageDescription": "NutriTrack usa tu ubicación como dato del dispositivo.",
+        "NSMotionUsageDescription": "NutriTrack usa los sensores de movimiento para contar tus pasos.",
+        "NSFaceIDUsageDescription": "NutriTrack usa Face ID para verificar tu identidad."
+      },
+      "bundleIdentifier": "com.nutritrack.mobile"
     },
     "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO",
+        "READ_CONTACTS",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACTIVITY_RECOGNITION",
+        "USE_BIOMETRIC",
+        "VIBRATE"
+      ],
+      "package": "com.nutritrack.mobile"
     },
+    "plugins": [
+      "expo-camera",
+      "expo-image-picker",
+      "expo-contacts",
+      "expo-location",
+      "expo-sensors",
+      "expo-local-authentication",
+      "expo-secure-store",
+      "expo-sqlite"
+    ],
     "web": {
-      "favicon": "./assets/favicon.png"
+      "bundler": "metro"
     }
   }
 }

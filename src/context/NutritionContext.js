@@ -61,7 +61,7 @@ export function NutritionProvider({ children }) {
   if (!profile || !needs) return <Splash />;
 
   return (
-    <NutritionContext.Provider value={{ profile, needs, entries, totals, week, recents, steps, setSteps, ...actions }}>
+    <NutritionContext.Provider value={{ profile, needs, entries, totals, week, recents, steps, setSteps, refresh, ...actions }}>
       {children}
     </NutritionContext.Provider>
   );

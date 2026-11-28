@@ -5,6 +5,7 @@ Copia `.env.example` como `.env`, llena los valores y reinicia con `npx expo sta
 Agrega `.env` a tu `.gitignore`.
 
 ## 1. Firebase (Auth + Firestore + Storage)
+
 1. console.firebase.google.com > Crear proyecto.
 2. Configuración del proyecto > General > "Agregar app" > Web (</>). Copia:
    - `apiKey` -> EXPO_PUBLIC_FIREBASE_API_KEY
@@ -44,6 +45,7 @@ service firebase.storage {
 Cada usuario solo puede leer y escribir sus propios datos (autorización por `uid`).
 
 ## 2. Google Analytics 4
+
 1. analytics.google.com > Crear propiedad > Flujo de datos **Web**.
 2. Copia el ID de medición (G-XXXXXXX) -> EXPO_PUBLIC_GA_MEASUREMENT_ID.
 3. En el flujo: "Secretos de API de Measurement Protocol" > Crear -> EXPO_PUBLIC_GA_API_SECRET.
@@ -51,6 +53,7 @@ Cada usuario solo puede leer y escribir sus propios datos (autorización por `ui
    barcode_scanned, nearby_search, cloud_backup, cloud_restore.
 
 ## 3. Google Maps / Places
+
 1. console.cloud.google.com > selecciona tu proyecto (puede ser el de Firebase).
 2. APIs y servicios > Biblioteca: habilita **Maps SDK for Android** y **Places API (New)**.
    Requiere cuenta de facturación (hay crédito mensual gratuito).
@@ -62,17 +65,20 @@ Sin clave o sin facturación, el mapa funciona en Expo Go y el botón
 "Buscar en Google Maps" sigue disponible.
 
 ## 4. Notificaciones
+
 - Recordatorios locales: funcionan en Expo Go y en el APK.
 - Push remoto de prueba: requiere el APK, dispositivo físico, `eas init` (projectId) y
   credenciales FCM (google-services.json de Firebase, que EAS te pide al compilar).
 
 ## 5. CI/CD (GitHub Actions + EAS Build)
+
 1. Sube el proyecto a GitHub (rama `main`).
 2. expo.dev > Account settings > Access tokens > crea un token.
 3. GitHub > Settings > Secrets and variables > Actions > `EXPO_TOKEN`.
 4. Cada push a `main` lanza `.github/workflows/eas-build.yml` y genera el APK.
 
 ## Claves en el APK
+
 En el build, las variables salen de `eas.json` (perfil `preview` > `env`). Reemplaza `PEGA_AQUI`.
 No publiques el repositorio con claves reales. Las claves `EXPO_PUBLIC_*` viajan dentro de la app,
 por eso se protegen con restricciones por paquete/API y reglas de seguridad, no ocultándolas.

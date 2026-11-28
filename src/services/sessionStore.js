@@ -1,30 +1,29 @@
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 
-const KEY = 'nt_session';
 const isWeb = Platform.OS === 'web';
 
-// En móvil: Keychain/Keystore (SecureStore). En web (solo desarrollo): localStorage,
-// porque SecureStore no existe en navegador. No es almacenamiento seguro.
-const storage = isWeb
-  ? {
-      set: async (v) => globalThis.localStorage.setItem(KEY, v),
-      get: async () => globalThis.localStorage.getItem(KEY),
-      del: async () => globalThis.localStorage.removeItem(KEY),
-    }
-  : {
-      set: (v) => SecureStore.setItemAsync(KEY, v),
-      get: () => SecureStore.getItemAsync(KEY),
-      del: () => SecureStore.deleteItemAsync(KEY),
-    };
+// Móvil: Keychain/Keystore (SecureStore). Web (solo desarrollo): localStorage.
+export const secureStore = {
+  get: async (key) => (isWeb ? globalThis.localStorage.getItem(key) : SecureStore.getItemAsync(key)),
+  set: async (key, value) => (isWeb ? globalThis.localStorage.setItem(key, value) : SecureStore.setItemAsync(key, value)),
+  del: async (key) => {
+    try {
+      if (isWeb) globalThis.localStorage.removeItem(key);
+      else await SecureStore.deleteItemAsync(key);
+    } catch (e) {}
+  },
+};
+
+const KEY = 'nt_session';
 
 export async function saveSession(session) {
-  await storage.set(JSON.stringify(session));
+  await secureStore.set(KEY, JSON.stringify(session));
 }
 
 export async function readSession() {
   try {
-    const raw = await storage.get();
+    const raw = await secureStore.get(KEY);
     if (!raw) return null;
     const s = JSON.parse(raw);
     if (Number.isInteger(s?.userId) && /^[0-9a-f]{64}$/.test(s?.token)) return s;
@@ -32,8 +31,4 @@ export async function readSession() {
   return null;
 }
 
-export async function clearSession() {
-  try {
-    await storage.del();
-  } catch (e) {}
-}
+export const clearSession = () => secureStore.del(KEY);

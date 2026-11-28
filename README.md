@@ -51,3 +51,19 @@ src/
 - Login: `' OR 1=1 --` / `admin'; DROP TABLE users; --` => "Correo o contraseña incorrectos."
 - Registro: nombre `Robert'); DROP TABLE users;--` => rechazado por validación.
 - Buscador y registro manual: cualquier texto se trata como dato, nunca como SQL.
+
+## APIs de terceros (3) y servicios en la nube (6)
+
+| Tipo | Elemento | Dónde está |
+|---|---|---|
+| API | Google Maps / Places | `services/placesService.js`, pestaña Mapa |
+| API | Google Analytics 4 | `services/analyticsService.js` |
+| API | Firebase (Auth, Firestore, Storage) | `services/cloud/*` |
+| Servicio | Autenticación en la nube | `cloud/cloudAuth.js` (Firebase Auth) |
+| Servicio | Base de datos en la nube | `cloud/cloudBackup.js` (Firestore) |
+| Servicio | Almacenamiento en la nube | `cloud/cloudBackup.js` (Cloud Storage) |
+| Servicio | Notificaciones | `services/notificationService.js` |
+| Servicio | Análisis y monitoreo | Google Analytics |
+| Servicio | CI/CD | `.github/workflows/eas-build.yml` + EAS Build |
+
+Configuración paso a paso: `docs/CONFIGURACION_NUBE.md`.

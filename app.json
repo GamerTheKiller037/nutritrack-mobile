@@ -27,7 +27,8 @@
         "ACCESS_COARSE_LOCATION",
         "ACTIVITY_RECOGNITION",
         "USE_BIOMETRIC",
-        "VIBRATE"
+        "VIBRATE",
+        "POST_NOTIFICATIONS"
       ],
       "package": "com.nutritrack.mobile"
     },
@@ -39,7 +40,13 @@
       "expo-sensors",
       "expo-local-authentication",
       "expo-secure-store",
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-notifications",
+        {
+          "color": "#1F6F54"
+        }
+      ]
     ],
     "web": {
       "bundler": "metro"

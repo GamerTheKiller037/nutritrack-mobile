@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { loginUser, logoutUser, registerUser, restoreSession } from '../services/authService';
 import { deleteAccount } from '../services/accountService';
+import { onSignedIn, onSignedOut } from '../services/bootstrap';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -14,6 +15,7 @@ export function AuthProvider({ children }) {
       try {
         const user = await restoreSession();
         if (alive) setState(user ? { status: 'in', user } : { status: 'out', user: null });
+        if (user) onSignedIn(user);
       } catch (e) {
         if (alive) setState({ status: 'out', user: null });
       }
@@ -25,14 +27,24 @@ export function AuthProvider({ children }) {
 
   const actions = useMemo(
     () => ({
-      login: async (credentials) => setState({ status: 'in', user: await loginUser(credentials) }),
-      register: async (data) => setState({ status: 'in', user: await registerUser(data) }),
+      login: async (credentials) => {
+        const user = await loginUser(credentials);
+        setState({ status: 'in', user });
+        onSignedIn(user, { password: credentials.password, event: 'login' });
+      },
+      register: async (data) => {
+        const user = await registerUser(data);
+        setState({ status: 'in', user });
+        onSignedIn(user, { password: data.password, event: 'sign_up' });
+      },
       logout: async () => {
         await logoutUser();
+        await onSignedOut();
         setState({ status: 'out', user: null });
       },
       removeAccount: async (userId) => {
         await deleteAccount(userId);
+        await onSignedOut();
         setState({ status: 'out', user: null });
       },
     }),

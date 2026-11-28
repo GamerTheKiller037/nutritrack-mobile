@@ -18,6 +18,7 @@ import { fetchProductByBarcode } from '../../services/foodLookupService';
 import { defaultMeal } from '../../utils/nutrition';
 import { cleanText, toNumber } from '../../utils/validators';
 import { toMessage } from '../../utils/errors';
+import { track } from '../../services/analyticsService';
 import * as Haptics from 'expo-haptics';
 import { colors } from '../../theme';
 import { styles as s } from './FoodsScreen.styles';
@@ -43,6 +44,7 @@ export default function FoodsScreen({ navigation, route }) {
       setLookup(true);
       const food = await fetchProductByBarcode(code);
       setLookup(false);
+      track('barcode_scanned', { found: !!food });
       if (food) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         setSelected(food);
@@ -67,6 +69,7 @@ export default function FoodsScreen({ navigation, route }) {
     try {
       await add({ name: selected.name, meal: m, grams, kcal: selected.kcal * k, protein: selected.protein * k, carbs: selected.carbs * k, fat: selected.fat * k });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      track('food_added', { meal: m, method: 'search' });
       toast.show(`${selected.name} agregado a ${m}`);
       setSelected(null);
     } catch (e) {
@@ -90,6 +93,7 @@ export default function FoodsScreen({ navigation, route }) {
       setManual({ name: '', kcal: '', protein: '', carbs: '', fat: '' });
       setManualError('');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      track('food_added', { meal, method: 'manual' });
       toast.show(`Registrado en ${meal}`);
     } catch (e) {
       setManualError(toMessage(e));

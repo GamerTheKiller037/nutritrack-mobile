@@ -91,3 +91,15 @@ export const splashStyles = StyleSheet.create({
 export const logoStyles = StyleSheet.create({
   box: { backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
 });
+
+export const switchStyles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  icon: { width: 38, height: 38, borderRadius: 11, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  title: { ...font.body, fontWeight: '600' },
+  sub: font.caption,
+});
+
+export const mapStyles = StyleSheet.create({
+  wrap: { height: 260, borderRadius: radius.lg, overflow: 'hidden', marginBottom: spacing.md, borderWidth: 1, borderColor: colors.border },
+  map: { flex: 1 },
+});

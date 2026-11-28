@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Share, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
-import { Camera, Check, Download, Image as ImageIcon, LogOut, Save, ShieldCheck, Trash2, X } from 'lucide-react-native';
+import { Camera, Check, Cloud, Download, Image as ImageIcon, LogOut, Save, ShieldCheck, Trash2, X } from 'lucide-react-native';
 import Screen from '../../components/Screen';
 import ScreenHeader from '../../components/ScreenHeader';
 import Card from '../../components/Card';
@@ -177,6 +177,7 @@ export default function ProfileScreen({ navigation }) {
           <Text style={s.sectionTitle}>Privacidad y cuenta</Text>
           {consent ? <Text style={s.consent}>Consentimiento aceptado el {formatDateTime(consent.accepted_at)} (aviso v{consent.notice_version}).</Text> : null}
           <View style={s.stack}>
+            <Button label="Nube, recordatorios y analítica" icon={Cloud} variant="secondary" onPress={() => navigation.navigate('Cloud')} />
             <Button label="Ver Aviso de Privacidad" icon={ShieldCheck} variant="secondary" onPress={() => navigation.navigate('PrivacyNotice')} />
             <Button label="Exportar mis datos" icon={Download} variant="secondary" onPress={exportData} />
             <Button label="Cerrar sesión" icon={LogOut} variant="secondary" onPress={() => logout().catch(() => {})} />

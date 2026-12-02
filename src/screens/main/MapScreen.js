@@ -23,6 +23,7 @@ export default function MapScreen() {
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [source, setSource] = useState('');
 
   const locate = useCallback(async () => {
     try {
@@ -49,13 +50,14 @@ export default function MapScreen() {
       try {
         const r = await searchNearby({ ...coords, type });
         if (!alive) return;
-        setPlaces(r);
+        setPlaces(r.places);
+        setSource(r.source);
         setSelected(null);
-        track('nearby_search', { place_type: type, results: r.length });
+        track('nearby_search', { place_type: type, results: r.places.length, source: r.source });
       } catch (e) {
         if (alive) {
           setPlaces([]);
-          setError(toMessage(e, 'No se pudo consultar Google Places.'));
+          setError(toMessage(e, 'No se pudieron consultar lugares cercanos.'));
         }
       } finally {
         if (alive) setLoading(false);
@@ -104,11 +106,13 @@ export default function MapScreen() {
             />
           ) : null}
 
+          {source && places.length ? <Text style={s.meta}>Lugares: {source} · Mapa y rutas: Google Maps</Text> : null}
+
           {places.map((p) => (
             <PressableScale key={p.id} style={[s.row, selected === p.id && s.rowActive]} onPress={() => setSelected(p.id)}>
               <View style={{ flex: 1 }}>
                 <Text style={s.name}>{p.name}</Text>
-                <Text style={s.meta} numberOfLines={2}>{p.address}{p.rating ? ` · ${p.rating.toFixed(1)} ★` : ''}</Text>
+                <Text style={s.meta} numberOfLines={2}>{p.address}{p.rating ? ` · ${p.rating.toFixed(1)}/5` : ''}</Text>
               </View>
               <Button label="Ir" icon={Navigation} size="sm" variant="soft" onPress={() => Linking.openURL(mapsDirectionsUrl(p.latitude, p.longitude)).catch(() => {})} />
             </PressableScale>

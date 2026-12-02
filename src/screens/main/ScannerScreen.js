@@ -7,7 +7,7 @@ import * as Haptics from 'expo-haptics';
 import Button from '../../components/Button';
 import PressableScale from '../../components/PressableScale';
 import { isValidBarcode } from '../../utils/validators';
-import { FRAME_H, styles as s } from './ScannerScreen.styles';
+import { FRAME_H, FRAME_W, styles as s } from './ScannerScreen.styles';
 
 /**
  * Se ejecuta como pantalla (no como <Modal>) y bloquea tras el primer escaneo.
@@ -20,7 +20,7 @@ export default function ScannerScreen({ navigation }) {
   const [torch, setTorch] = useState(false);
   const [box, setBox] = useState({ width: 0, height: 0 });
   const locked = useRef(false);
-  const line = useRef(new Animated.Value(0)).current;
+  const line = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
     const loop = Animated.loop(

@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, FlatList, Linking, Platform, Share, Text, View } from 'react-native';
+import { FlatList, Linking, Platform, Share, Text, View } from 'react-native';
 import * as Contacts from 'expo-contacts/legacy';
-import { Search, Share2, UserPlus, Users } from 'lucide-react-native';
+import * as SMS from 'expo-sms';
+import { MessageSquare, Phone, Search, Share2, Users } from 'lucide-react-native';
+import { notify } from '../../utils/dialog';
 import Screen from '../../components/Screen';
 import ScreenHeader from '../../components/ScreenHeader';
 import Card from '../../components/Card';
@@ -31,20 +33,41 @@ export default function ContactsScreen() {
   const load = async () => {
     try {
       const { status } = await Contacts.requestPermissionsAsync();
-      if (status !== 'granted') return Alert.alert('Permiso de contactos denegado');
+      if (status !== 'granted') return notify('Permiso de contactos denegado');
       setGranted(true);
       const { data } = await Contacts.getContactsAsync({ fields: [Contacts.Fields.PhoneNumbers], pageSize: 500 });
       setContacts(data.filter((c) => c.name));
     } catch (e) {
-      Alert.alert('No se pudieron cargar los contactos');
+      notify('No se pudieron cargar los contactos');
     }
   };
 
-  const invite = (c) => {
-    const phone = String(c.phoneNumbers?.[0]?.number || '').replace(/[^0-9+]/g, '');
-    if (!phone) return Alert.alert('Este contacto no tiene teléfono');
-    const body = encodeURIComponent(`Te invito a probar NutriTrack para cuidar tu alimentación.\n\n${message}`);
-    Linking.openURL(`sms:${phone}${Platform.OS === 'ios' ? '&' : '?'}body=${body}`).catch(() => Alert.alert('No se pudo abrir Mensajes'));
+  // Solo dígitos y "+": el número se valida antes de pasarlo a otra app.
+  const phoneOf = (c) => {
+    const phone = String(c.phoneNumbers?.[0]?.number || '').replace(/[^0-9+]/g, '').slice(0, 20);
+    return /^\+?[0-9]{7,15}$/.test(phone) ? phone : null;
+  };
+
+  // SMS: compositor nativo con expo-sms (el usuario confirma el envío). Respaldo: intent sms:
+  const invite = async (c) => {
+    const phone = phoneOf(c);
+    if (!phone) return notify('Este contacto no tiene un teléfono válido');
+    const text = `Te invito a probar NutriTrack para cuidar tu alimentación.\n\n${message}`;
+    try {
+      if (await SMS.isAvailableAsync()) {
+        await SMS.sendSMSAsync([phone], text);
+        return;
+      }
+    } catch (e) {}
+    const body = encodeURIComponent(text);
+    Linking.openURL(`sms:${phone}${Platform.OS === 'ios' ? '&' : '?'}body=${body}`).catch(() => notify('No se pudo abrir Mensajes'));
+  };
+
+  // Llamadas: intent tel: abre el marcador con el número; el usuario confirma la llamada (sin CALL_PHONE).
+  const call = (c) => {
+    const phone = phoneOf(c);
+    if (!phone) return notify('Este contacto no tiene un teléfono válido');
+    Linking.openURL(`tel:${phone}`).catch(() => notify('No se pudo abrir el marcador'));
   };
 
   const filtered = useMemo(() => {
@@ -73,7 +96,8 @@ export default function ContactsScreen() {
               <Text style={s.name} numberOfLines={1}>{item.name}</Text>
               <Text style={s.phone}>{item.phoneNumbers?.[0]?.number || 'Sin teléfono'}</Text>
             </View>
-            <Button label="Invitar" icon={UserPlus} size="sm" variant="soft" onPress={() => invite(item)} />
+            <Button label="SMS" icon={MessageSquare} size="sm" variant="soft" onPress={() => invite(item)} />
+            <Button label="Llamar" icon={Phone} size="sm" variant="soft" onPress={() => call(item)} />
           </View>
         )}
         ListEmptyComponent={granted ? <EmptyState icon={Users} title="Sin contactos" text="No encontramos coincidencias." /> : null}

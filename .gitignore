@@ -42,3 +42,14 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+!.env.example
+
+# credenciales y builds (nunca al repositorio)
+google-services.json
+GoogleService-Info.plist
+credentials.json
+service-account*.json
+*.keystore
+*.apk
+*.aab
+*.ipa

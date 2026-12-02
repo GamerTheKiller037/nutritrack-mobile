@@ -59,6 +59,12 @@ CREATE TABLE IF NOT EXISTS user_settings (
   value TEXT NOT NULL,
   PRIMARY KEY (user_id, key)
 );
+CREATE TABLE IF NOT EXISTS daily_steps (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day TEXT NOT NULL,
+  steps INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, day)
+);
 CREATE INDEX IF NOT EXISTS idx_entries_user_day ON food_entries(user_id, day);
 `;
 

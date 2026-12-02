@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Share, Text, View } from 'react-native';
+import { Share, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
 import { Camera, Check, Cloud, Download, Image as ImageIcon, LogOut, Save, ShieldCheck, Trash2, X } from 'lucide-react-native';
@@ -20,6 +20,7 @@ import { exportUserData } from '../../services/accountService';
 import { requestAllPermissions } from '../../services/permissionService';
 import { formatDateTime } from '../../utils/date';
 import { toMessage } from '../../utils/errors';
+import { confirmAction } from '../../utils/dialog';
 import { colors } from '../../theme';
 import { styles as s } from './ProfileScreen.styles';
 
@@ -88,10 +89,13 @@ export default function ProfileScreen({ navigation }) {
   };
 
   const confirmDelete = () =>
-    Alert.alert('Eliminar cuenta', 'Se borrarán de forma permanente tu cuenta, perfil y registros. Esta acción no se puede deshacer.', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Eliminar', style: 'destructive', onPress: () => removeAccount(user.id).catch((e) => toast.show(toMessage(e), { type: 'error' })) },
-    ]);
+    confirmAction({
+      title: 'Eliminar cuenta',
+      message: 'Se borrarán de forma permanente tu cuenta, perfil y registros. Esta acción no se puede deshacer.',
+      confirmText: 'Eliminar',
+      destructive: true,
+      onConfirm: () => removeAccount(user.id).catch((e) => toast.show(toMessage(e), { type: 'error' })),
+    });
 
   return (
     <Screen>
@@ -164,7 +168,7 @@ export default function ProfileScreen({ navigation }) {
             ? perms.map((p) => (
                 <View key={p.key} style={s.permRow}>
                   {p.granted ? <Check size={18} color={colors.success} strokeWidth={3} /> : <X size={18} color={colors.danger} strokeWidth={3} />}
-                  <Text style={s.permLabel}>{p.label}</Text>
+                  <Text style={s.permLabel}>{p.label}{p.note ? ` · ${p.note}` : ''}</Text>
                 </View>
               ))
             : null}

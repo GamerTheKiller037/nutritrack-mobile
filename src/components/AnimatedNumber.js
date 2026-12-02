@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Text } from 'react-native';
 
 export default function AnimatedNumber({ value, style, prefix = '', suffix = '', duration = 800 }) {
-  const anim = useRef(new Animated.Value(0)).current;
+  const anim = useState(() => new Animated.Value(0))[0];
   const [display, setDisplay] = useState(0);
   useEffect(() => {
     const id = anim.addListener(({ value: v }) => setDisplay(Math.round(v)));

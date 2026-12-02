@@ -36,13 +36,17 @@ async function post(url, body) {
 }
 
 // Inicia sesión en la nube con las mismas credenciales (crea la cuenta si no existe).
-export async function connectCloud(email, password) {
+// isNew = true en el registro: se intenta crear primero para evitar una petición fallida.
+export async function connectCloud(email, password, isNew = false) {
   if (!cloudConfigured) return null;
+  const body = { email, password, returnSecureToken: true };
+  const first = isNew ? 'signUp' : 'signInWithPassword';
+  const second = isNew ? 'signInWithPassword' : 'signUp';
   let json;
   try {
-    json = await post(`${AUTH}:signInWithPassword${keyParam()}`, { email, password, returnSecureToken: true });
+    json = await post(`${AUTH}:${first}${keyParam()}`, body);
   } catch (e) {
-    json = await post(`${AUTH}:signUp${keyParam()}`, { email, password, returnSecureToken: true });
+    json = await post(`${AUTH}:${second}${keyParam()}`, body);
   }
   const tokens = toTokens(json);
   await saveTokens(tokens);

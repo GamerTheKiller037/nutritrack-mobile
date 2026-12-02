@@ -3,20 +3,105 @@ import { AppError } from '../utils/errors';
 import { cleanText } from '../utils/validators';
 
 export const PLACE_TYPES = [
-  { key: 'gym', label: 'Gimnasios', query: 'gimnasio' },
-  { key: 'park', label: 'Parques', query: 'parque' },
-  { key: 'supermarket', label: 'Supermercados', query: 'supermercado' },
-  { key: 'restaurant', label: 'Restaurantes', query: 'restaurante saludable' },
+  { key: 'gym', label: 'Gimnasios', query: 'gimnasio', osm: 'nwr["leisure"="fitness_centre"]' },
+  { key: 'park', label: 'Parques', query: 'parque', osm: 'nwr["leisure"="park"]["name"]' },
+  { key: 'supermarket', label: 'Supermercados', query: 'supermercado', osm: 'nwr["shop"="supermarket"]' },
+  { key: 'restaurant', label: 'Restaurantes', query: 'restaurante saludable', osm: 'nwr["amenity"="restaurant"]' },
 ];
 
 const validCoords = ({ latitude, longitude }) => Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180;
 
-export async function searchNearby({ latitude, longitude, type }) {
-  if (!mapsConfigured) throw new AppError('Falta la clave de Google Maps (.env).');
-  if (!PLACE_TYPES.some((t) => t.key === type) || !validCoords({ latitude, longitude })) {
-    throw new AppError('Búsqueda no válida.');
+// Distancia aproximada (Haversine) para ordenar resultados de OpenStreetMap
+function distance(a, b) {
+  const R = 6371000;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(b.latitude - a.latitude);
+  const dLon = toRad(b.longitude - a.longitude);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.latitude)) * Math.cos(toRad(b.latitude)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+async function fetchWithTimeout(url, options, ms = 12000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { ...options, signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
   }
-  const res = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
+}
+
+/**
+ * Búsqueda de lugares cercanos.
+ * 1) Google Places API (New) si hay clave y la cuenta de Google Cloud tiene facturación.
+ * 2) Alternativa gratuita sin clave: OpenStreetMap (Overpass API). Los lugares se muestran
+ *    igualmente sobre Google Maps y las rutas se abren con Google Maps URLs.
+ */
+export async function searchNearby({ latitude, longitude, type }) {
+  const t = PLACE_TYPES.find((x) => x.key === type);
+  if (!t || !validCoords({ latitude, longitude })) throw new AppError('Búsqueda no válida.');
+  if (mapsConfigured) {
+    try {
+      return { source: 'Google Places', places: await searchGooglePlaces({ latitude, longitude, type }) };
+    } catch (e) {
+      // Sin facturación o API deshabilitada: se usa la alternativa gratuita
+    }
+  }
+  return { source: 'OpenStreetMap', places: await searchOsm({ latitude, longitude }, t) };
+}
+
+const OVERPASS_SERVERS = [
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
+
+async function searchOsm(center, t) {
+  const lat = Number(center.latitude).toFixed(6);
+  const lon = Number(center.longitude).toFixed(6);
+  const query = `[out:json][timeout:10];${t.osm}(around:3000,${lat},${lon});out center 30;`;
+  // Servidores públicos de Overpass: si uno está saturado o bloqueado, se intenta el siguiente.
+  let json = null;
+  for (const url of OVERPASS_SERVERS) {
+    try {
+      const res = await fetchWithTimeout(
+        url,
+        { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `data=${encodeURIComponent(query)}` },
+        9000
+      );
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (Array.isArray(data?.elements)) {
+        json = data;
+        break;
+      }
+    } catch (e) {
+      // siguiente servidor
+    }
+  }
+  if (!json) throw new AppError('No se pudieron consultar lugares cercanos. Revisa tu conexión e intenta de nuevo.');
+  return (json.elements || [])
+    .map((el) => {
+      const latitude = el.lat ?? el.center?.lat;
+      const longitude = el.lon ?? el.center?.lon;
+      const tags = el.tags || {};
+      const street = [tags['addr:street'], tags['addr:housenumber']].filter(Boolean).join(' ');
+      return {
+        id: `${el.type}-${el.id}`,
+        name: cleanText(tags.name, 80) || t.label.slice(0, -1),
+        address: cleanText(street || tags['addr:city'] || '', 120),
+        latitude,
+        longitude,
+        rating: null,
+      };
+    })
+    .filter((p) => typeof p.latitude === 'number' && typeof p.longitude === 'number' && validCoords(p))
+    .sort((a, b) => distance(center, a) - distance(center, b))
+    .slice(0, 12);
+}
+
+async function searchGooglePlaces({ latitude, longitude, type }) {
+  const res = await fetchWithTimeout('https://places.googleapis.com/v1/places:searchNearby', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

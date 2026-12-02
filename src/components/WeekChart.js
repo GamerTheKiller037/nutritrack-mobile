@@ -1,10 +1,10 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
 import { chartStyles as s } from './ui.styles';
 import { colors } from '../theme';
 
 function DayBar({ item, max, target }) {
-  const a = useRef(new Animated.Value(0)).current;
+  const a = useState(() => new Animated.Value(0))[0];
   const ratio = max > 0 ? item.kcal / max : 0;
   useEffect(() => {
     Animated.timing(a, { toValue: ratio, duration: 800, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();

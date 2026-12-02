@@ -17,7 +17,8 @@ export async function exportUserData(userId) {
     'SELECT day, meal, name, grams, kcal, protein, carbs, fat FROM food_entries WHERE user_id = ? ORDER BY day',
     [userId]
   );
-  return JSON.stringify({ user, profile, consents, entries }, null, 2);
+  const steps = await getAll('SELECT day, steps FROM daily_steps WHERE user_id = ? ORDER BY day', [userId]);
+  return JSON.stringify({ user, profile, consents, entries, steps }, null, 2);
 }
 
 // Datos que se envían a Cloud Firestore (sin contraseñas ni identificadores locales)

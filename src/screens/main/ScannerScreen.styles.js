@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, font, radius, spacing } from '../../theme';
+import { colors, font, spacing } from '../../theme';
 
 export const FRAME_W = 280;
 export const FRAME_H = 180;

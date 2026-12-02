@@ -1,4 +1,5 @@
-import { ENV, storageConfigured } from '../../config/env';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { ENV } from '../../config/env';
 import { AppError } from '../../utils/errors';
 import { getCloudSession } from './cloudAuth';
 
@@ -47,26 +48,59 @@ export async function deleteCloudBackup() {
   await fetch(docUrl(t.uid), { method: 'DELETE', headers: { Authorization: `Bearer ${t.idToken}` } });
 }
 
-/* ---------- Cloud Storage ---------- */
-const objectBase = () => `https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(ENV.firebaseBucket)}/o`;
+/* ---------- Almacenamiento de la foto en la nube (plan gratuito Spark) ----------
+ * Firebase Storage exige el plan Blaze (con tarjeta) en proyectos nuevos. Para seguir en el plan
+ * gratuito, la foto se reduce a 320 px JPEG y se guarda como base64 en Cloud Firestore
+ * (colección photos/{uid}, máx. ~300 KB). Las reglas solo permiten acceso al dueño (uid).
+ */
+const MAX_PHOTO_CHARS = 300000;
+const photoUrl = (uid) =>
+  `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(ENV.firebaseProjectId)}/databases/(default)/documents/photos/${encodeURIComponent(uid)}`;
+
+async function toSmallJpegBase64(uri) {
+  const ref = await ImageManipulator.manipulate(uri).resize({ width: 320 }).renderAsync();
+  const out = await ref.saveAsync({ compress: 0.6, format: SaveFormat.JPEG, base64: true });
+  return out.base64 || '';
+}
 
 export async function uploadProfilePhoto(uri) {
-  if (!storageConfigured) throw new AppError('Cloud Storage no está configurado (.env).');
   const t = await getCloudSession();
-  const blob = await (await fetch(uri)).blob();
-  if (blob.size > 5 * 1024 * 1024) throw new AppError('La imagen supera 5 MB.');
-  const name = encodeURIComponent(`users/${t.uid}/profile.jpg`);
-  const res = await fetch(`${objectBase()}?name=${name}`, {
-    method: 'POST',
-    headers: { Authorization: `Firebase ${t.idToken}`, 'Content-Type': 'image/jpeg' },
-    body: blob,
+  let base64;
+  try {
+    base64 = await toSmallJpegBase64(uri);
+  } catch (e) {
+    throw new AppError('No se pudo preparar la imagen.');
+  }
+  if (!base64 || base64.length > MAX_PHOTO_CHARS || !/^[A-Za-z0-9+/=]+$/.test(base64)) {
+    throw new AppError('La imagen no es válida o es demasiado grande.');
+  }
+  const res = await fetch(photoUrl(t.uid), {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${t.idToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fields: {
+        contentType: { stringValue: 'image/jpeg' },
+        data: { stringValue: base64 },
+        updatedAt: { timestampValue: new Date().toISOString() },
+      },
+    }),
   });
   if (!res.ok) throw new AppError(explain(res, 'No se pudo subir la foto.'));
 }
 
-export async function deleteProfilePhoto() {
-  if (!storageConfigured) return;
+// Devuelve la foto como data URI (validada) o null si no existe
+export async function downloadProfilePhoto() {
   const t = await getCloudSession();
-  const name = encodeURIComponent(`users/${t.uid}/profile.jpg`);
-  await fetch(`${objectBase()}/${name}`, { method: 'DELETE', headers: { Authorization: `Firebase ${t.idToken}` } });
+  const res = await fetch(photoUrl(t.uid), { headers: { Authorization: `Bearer ${t.idToken}` } });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new AppError(explain(res, 'No se pudo descargar la foto.'));
+  const j = await res.json();
+  const data = j?.fields?.data?.stringValue;
+  if (!data || data.length > MAX_PHOTO_CHARS || !/^[A-Za-z0-9+/=]+$/.test(data)) return null;
+  return `data:image/jpeg;base64,${data}`;
+}
+
+export async function deleteProfilePhoto() {
+  const t = await getCloudSession();
+  await fetch(photoUrl(t.uid), { method: 'DELETE', headers: { Authorization: `Bearer ${t.idToken}` } });
 }

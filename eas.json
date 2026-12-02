@@ -1,33 +1,20 @@
 {
   "cli": {
-    "version": ">= 12.0.0"
+    "version": ">= 16.0.0",
+    "appVersionSource": "local"
   },
   "build": {
     "preview": {
       "distribution": "internal",
+      "environment": "preview",
       "android": {
         "buildType": "apk"
-      },
-      "env": {
-        "EXPO_PUBLIC_FIREBASE_API_KEY": "PEGA_AQUI",
-        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "PEGA_AQUI",
-        "EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET": "PEGA_AQUI",
-        "EXPO_PUBLIC_GA_MEASUREMENT_ID": "PEGA_AQUI",
-        "EXPO_PUBLIC_GA_API_SECRET": "PEGA_AQUI",
-        "EXPO_PUBLIC_GOOGLE_MAPS_KEY": "PEGA_AQUI"
       }
     },
     "production": {
+      "environment": "production",
       "android": {
         "buildType": "app-bundle"
-      },
-      "env": {
-        "EXPO_PUBLIC_FIREBASE_API_KEY": "PEGA_AQUI",
-        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "PEGA_AQUI",
-        "EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET": "PEGA_AQUI",
-        "EXPO_PUBLIC_GA_MEASUREMENT_ID": "PEGA_AQUI",
-        "EXPO_PUBLIC_GA_API_SECRET": "PEGA_AQUI",
-        "EXPO_PUBLIC_GOOGLE_MAPS_KEY": "PEGA_AQUI"
       }
     }
   }

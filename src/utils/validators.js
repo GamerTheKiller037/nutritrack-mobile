@@ -18,7 +18,12 @@ const EMAIL_RE = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za
 const PHOTO_RE = /^(file|content):\/\/[^\s'"<>]+$/;
 
 export const isValidBarcode = (c) => /^\d{8,14}$/.test(String(c ?? ''));
-export const isValidPhotoUri = (u) => PHOTO_RE.test(String(u ?? ''));
+// Imágenes en línea (foto recuperada de la nube o elegida en web): solo JPEG/PNG/WebP en base64, máx. ~3 MB
+const DATA_IMG_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+export const isValidPhotoUri = (u) => {
+  const v = String(u ?? '');
+  return PHOTO_RE.test(v) || (v.length < 3000000 && DATA_IMG_RE.test(v));
+};
 
 export const validateName = (v) =>
   NAME_RE.test(cleanText(v, 60)) ? null : 'Usa solo letras y espacios (2 a 60 caracteres).';

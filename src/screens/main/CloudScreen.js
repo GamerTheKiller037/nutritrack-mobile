@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
-import { BarChart3, Bell, Cloud, CloudDownload, CloudUpload, Droplets, ImageUp, Info, Send } from 'lucide-react-native';
+import { Text, View } from 'react-native';
+import { BarChart3, Bell, CloudDownload, CloudUpload, Droplets, ImageDown, ImageUp, Info, Send } from 'lucide-react-native';
 import Screen from '../../components/Screen';
 import ScreenHeader from '../../components/ScreenHeader';
 import Card from '../../components/Card';
@@ -10,21 +10,22 @@ import FadeIn from '../../components/FadeIn';
 import { useToast } from '../../components/Toast';
 import { useAuth } from '../../context/AuthContext';
 import { useNutrition } from '../../context/NutritionContext';
-import { cloudConfigured, storageConfigured, analyticsConfigured } from '../../config/env';
+import { cloudConfigured, analyticsConfigured } from '../../config/env';
 import { isCloudConnected } from '../../services/cloud/cloudAuth';
-import { downloadBackup, uploadBackup, uploadProfilePhoto } from '../../services/cloud/cloudBackup';
+import { downloadBackup, downloadProfilePhoto, uploadBackup, uploadProfilePhoto } from '../../services/cloud/cloudBackup';
 import { buildBackup, restoreBackup } from '../../services/accountService';
 import { getSetting, setSetting } from '../../services/settingsService';
 import { setAnalyticsEnabled, track } from '../../services/analyticsService';
 import { getPushToken, sendTestPush, setMealReminders, setWaterReminders } from '../../services/notificationService';
 import { AppError, toMessage } from '../../utils/errors';
 import { formatDateTime } from '../../utils/date';
+import { confirmAction } from '../../utils/dialog';
 import { colors } from '../../theme';
 import { styles as s } from './CloudScreen.styles';
 
 export default function CloudScreen({ navigation }) {
   const { user } = useAuth();
-  const { profile, refresh } = useNutrition();
+  const { profile, refresh, changePhoto } = useNutrition();
   const toast = useToast();
   const [busy, setBusy] = useState(null);
   const [connected, setConnected] = useState(false);
@@ -78,17 +79,27 @@ export default function CloudScreen({ navigation }) {
     });
 
   const confirmRestore = () =>
-    Alert.alert('Restaurar respaldo', 'Se reemplazarán tus registros de comidas actuales por los del respaldo.', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Restaurar', onPress: restore },
-    ]);
+    confirmAction({
+      title: 'Restaurar respaldo',
+      message: 'Se reemplazarán tus registros de comidas actuales por los del respaldo.',
+      confirmText: 'Restaurar',
+      onConfirm: restore,
+    });
 
   const uploadPhoto = () =>
     run('photo', async () => {
       if (!profile.photoUri) throw new AppError('Primero elige una foto de perfil en la sección Perfil.');
       await uploadProfilePhoto(profile.photoUri);
       track('cloud_photo_upload');
-      toast.show('Foto guardada en Cloud Storage');
+      toast.show('Foto guardada en la nube');
+    });
+
+  const restorePhoto = () =>
+    run('photoDown', async () => {
+      const uri = await downloadProfilePhoto();
+      if (!uri) throw new AppError('No hay foto guardada en la nube.');
+      await changePhoto(uri);
+      toast.show('Foto restaurada desde la nube');
     });
 
   const testPush = () =>
@@ -114,7 +125,7 @@ export default function CloudScreen({ navigation }) {
       {!cloudConfigured ? (
         <View style={s.warn}>
           <Info size={18} color={colors.muted} />
-          <Text style={s.warnText}>Firebase no está configurado. Llena el archivo .env (ver docs/CONFIGURACION_NUBE.md) y reinicia con "npx expo start -c".</Text>
+          <Text style={s.warnText}>Firebase no está configurado. Llena el archivo .env (ver docs/CONFIGURACION_NUBE.md) y reinicia con &quot;npx expo start -c&quot;.</Text>
         </View>
       ) : null}
 
@@ -125,7 +136,7 @@ export default function CloudScreen({ navigation }) {
             <View style={[s.dot, { backgroundColor: connected ? colors.success : colors.border }]} />
             <Text style={s.statusText}>{connected ? 'Conectada (Firebase Auth)' : 'Sin conexión'}</Text>
           </View>
-          <Text style={s.text}>Se crea al iniciar sesión usando tu mismo correo y contraseña. Si aparece "Sin conexión", cierra sesión y vuelve a entrar.</Text>
+          <Text style={s.text}>Se crea al iniciar sesión usando tu mismo correo y contraseña. Si aparece &quot;Sin conexión&quot;, cierra sesión y vuelve a entrar.</Text>
         </Card>
       </FadeIn>
 
@@ -136,7 +147,8 @@ export default function CloudScreen({ navigation }) {
           <View style={s.stack}>
             <Button label="Respaldar ahora" icon={CloudUpload} onPress={backup} loading={busy === 'backup'} disabled={!connected} />
             <Button label="Restaurar respaldo" icon={CloudDownload} variant="secondary" onPress={confirmRestore} loading={busy === 'restore'} disabled={!connected} />
-            <Button label="Subir foto de perfil (Cloud Storage)" icon={ImageUp} variant="secondary" onPress={uploadPhoto} loading={busy === 'photo'} disabled={!connected || !storageConfigured} />
+            <Button label="Subir foto de perfil a la nube" icon={ImageUp} variant="secondary" onPress={uploadPhoto} loading={busy === 'photo'} disabled={!connected} />
+            <Button label="Recuperar foto desde la nube" icon={ImageDown} variant="secondary" onPress={restorePhoto} loading={busy === 'photoDown'} disabled={!connected} />
           </View>
         </Card>
       </FadeIn>

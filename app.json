@@ -9,7 +9,7 @@
       "supportsTablet": false,
       "infoPlist": {
         "NSCameraUsageDescription": "NutriTrack usa la cámara para tu foto de perfil y para escanear códigos de barras.",
-        "NSMicrophoneUsageDescription": "NutriTrack puede usar el micrófono junto con la cámara.",
+        "NSMicrophoneUsageDescription": "NutriTrack usa el micrófono para grabar notas de voz sobre tus comidas.",
         "NSPhotoLibraryUsageDescription": "NutriTrack accede a tu galería para elegir tu foto de perfil.",
         "NSContactsUsageDescription": "NutriTrack accede a tus contactos para invitar y compartir estadísticas.",
         "NSLocationWhenInUseUsageDescription": "NutriTrack usa tu ubicación como dato del dispositivo.",
@@ -45,6 +45,12 @@
         "expo-notifications",
         {
           "color": "#1F6F54"
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "NutriTrack usa el micrófono para grabar notas de voz sobre tus comidas."
         }
       ]
     ],

@@ -10,7 +10,7 @@ export const useToast = () => useContext(ToastContext);
 export function ToastProvider({ children }) {
   const insets = useSafeAreaInsets();
   const [toast, setToast] = useState(null);
-  const anim = useRef(new Animated.Value(0)).current;
+  const anim = useState(() => new Animated.Value(0))[0];
   const timer = useRef(null);
 
   const hide = useCallback(() => {

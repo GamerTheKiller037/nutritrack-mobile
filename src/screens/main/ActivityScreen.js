@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Activity, BatteryMedium, Compass, Fingerprint, Gauge, MapPin, Play, Rotate3d, Smartphone, Square, Vibrate, Wifi } from 'lucide-react-native';
 import * as Location from 'expo-location';
 import * as Battery from 'expo-battery';
@@ -7,6 +7,7 @@ import * as Network from 'expo-network';
 import * as Device from 'expo-device';
 import * as Haptics from 'expo-haptics';
 import * as LocalAuthentication from 'expo-local-authentication';
+import { notify } from '../../utils/dialog';
 import Screen from '../../components/Screen';
 import ScreenHeader from '../../components/ScreenHeader';
 import Card from '../../components/Card';
@@ -17,6 +18,7 @@ import AnimatedNumber from '../../components/AnimatedNumber';
 import PressableScale from '../../components/PressableScale';
 import { useNutrition } from '../../context/NutritionContext';
 import useMotionSensors from '../../hooks/useMotionSensors';
+import VoiceNote from '../../components/VoiceNote';
 import { DAILY_STEP_GOAL, KCAL_PER_STEP } from '../../constants/options';
 import { colors } from '../../theme';
 import { styles as s } from './ActivityScreen.styles';
@@ -48,7 +50,7 @@ function Action({ icon: Icon, name, value, onPress }) {
 }
 
 export default function ActivityScreen() {
-  const { setSteps } = useNutrition();
+  const { steps, setSteps } = useNutrition();
   const [active, setActive] = useState(false);
   const m = useMotionSensors(active);
   const [hw, setHw] = useState({});
@@ -61,11 +63,11 @@ export default function ActivityScreen() {
   const getLocation = async () => {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') return Alert.alert('Permiso de ubicación denegado');
+      if (status !== 'granted') return notify('Permiso de ubicación denegado');
       const l = await Location.getCurrentPositionAsync({});
       setHwValue('loc', `${l.coords.latitude.toFixed(4)}, ${l.coords.longitude.toFixed(4)}`);
     } catch (e) {
-      Alert.alert('No se pudo obtener la ubicación');
+      notify('No se pudo obtener la ubicación');
     }
   };
   const getBattery = async () => {
@@ -81,7 +83,7 @@ export default function ActivityScreen() {
   };
   const verify = async () => {
     try {
-      if (!(await LocalAuthentication.hasHardwareAsync())) return Alert.alert('Este dispositivo no tiene biometría');
+      if (!(await LocalAuthentication.hasHardwareAsync())) return notify('Este dispositivo no tiene biometría');
       const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Verifica tu identidad' });
       setHwValue('bio', r.success ? 'Verificado' : 'No verificado');
     } catch (e) {}
@@ -94,16 +96,16 @@ export default function ActivityScreen() {
       <FadeIn>
         <Card>
           <View style={s.ringWrap}>
-            <ProgressRing size={170} stroke={16} progress={m.steps / DAILY_STEP_GOAL}>
-              <AnimatedNumber value={m.steps} style={s.ringValue} />
+            <ProgressRing size={170} stroke={16} progress={steps / DAILY_STEP_GOAL}>
+              <AnimatedNumber value={steps} style={s.ringValue} />
               <Text style={s.ringLabel}>de {DAILY_STEP_GOAL.toLocaleString('es-MX')} pasos</Text>
             </ProgressRing>
           </View>
           <Text style={s.source}>
-            {active ? (m.usingPedometer ? 'Podómetro del sistema' : 'Estimado con acelerómetro') : 'Sensores detenidos'} · ≈ {Math.round(m.steps * KCAL_PER_STEP)} kcal
+            {active ? (m.usingPedometer ? 'Podómetro del sistema' : 'Estimado con acelerómetro') : 'Sensores detenidos'} · ≈ {Math.round(steps * KCAL_PER_STEP)} kcal hoy
           </Text>
           <Button label={active ? 'Detener sensores' : 'Iniciar sensores'} icon={active ? Square : Play} variant={active ? 'danger' : 'primary'} onPress={() => setActive((a) => !a)} />
-          {active ? <Button label="Reiniciar contadores" variant="ghost" size="sm" onPress={m.reset} style={{ marginTop: 6 }} /> : null}
+          {active ? <Button label="Reiniciar sacudidas" variant="ghost" size="sm" onPress={m.reset} style={{ marginTop: 6 }} /> : null}
         </Card>
       </FadeIn>
 
@@ -127,6 +129,10 @@ export default function ActivityScreen() {
         <Action icon={Wifi} name="Red" value={hw.net || 'Toca para consultar'} onPress={getNetwork} />
         <Action icon={Fingerprint} name="Biometría" value={hw.bio || 'Toca para verificar'} onPress={verify} />
         <Action icon={Vibrate} name="Vibración" value="Toca para probar" onPress={() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {})} />
+      </FadeIn>
+
+      <FadeIn delay={200}>
+        <VoiceNote />
       </FadeIn>
     </Screen>
   );

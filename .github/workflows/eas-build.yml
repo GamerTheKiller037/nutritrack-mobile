@@ -1,24 +1,42 @@
-name: CI/CD - EAS Build (APK)
+name: CI/CD - Lint y EAS Build (APK)
 
 on:
   push:
-    branches: [main]
+    branches: [main, master, develop]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master, develop]
   workflow_dispatch:
 
 jobs:
-  build:
+  # CI: en cada push o PR se instalan dependencias y se revisa el código
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx expo lint
+      - run: npx expo-doctor
+        continue-on-error: true
+
+  # CD: solo al publicar un tag de versión (v1.0.0) o a mano se genera el APK en EAS
+  build:
+    needs: check
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
           cache: npm
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
-      - run: npx expo-doctor
-        continue-on-error: true
       - run: eas build --platform android --profile preview --non-interactive --no-wait

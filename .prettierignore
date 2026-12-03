@@ -1,0 +1,3 @@
+# Evita que el formateador del editor rompa las guías y tablas en Markdown
+docs/
+*.md

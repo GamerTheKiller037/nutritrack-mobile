@@ -56,6 +56,12 @@
     ],
     "web": {
       "bundler": "metro"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "f8dab270-1e99-4767-9fe2-c223f30b42d4"
+      }
+    },
+    "owner": "gamerthekiller"
   }
 }

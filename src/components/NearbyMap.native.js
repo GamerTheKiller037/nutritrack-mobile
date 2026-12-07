@@ -1,19 +1,24 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Platform, View } from 'react-native';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { mapsConfigured } from '../config/env';
-import NearbyMapFallback from './NearbyMap';
+import ErrorBoundary from './ErrorBoundary';
+import OsmMap from './OsmMap';
 import { mapStyles as s } from './ui.styles';
 import { colors } from '../theme';
 
-// En Android, Google Maps necesita una clave en el APK. Expo Go ya trae la suya.
-// Sin clave, se muestra la lista (con rutas en Google Maps) en lugar de un mapa en blanco.
+/**
+ * Mapa de lugares cercanos.
+ * - Con clave de Google Maps (o dentro de Expo Go, que trae la suya): Google Maps (react-native-maps).
+ * - Sin clave (APK gratuito): mapa de OpenStreetMap en WebView, sin clave y sin tarjeta.
+ * Si Google Maps falla al dibujarse, se cambia solo al mapa gratuito; nunca cierra la app.
+ */
 const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
-const canRenderMap = Platform.OS !== 'android' || mapsConfigured || isExpoGo;
+const useGoogle = Platform.OS === 'ios' || mapsConfigured || isExpoGo;
 
-export default function NearbyMap({ coords, places, selectedId, onSelect }) {
-  if (!canRenderMap) return <NearbyMapFallback message="Agrega la clave de Google Maps al build para ver el mapa. La lista y las rutas funcionan igual." />;
+function GoogleMap({ coords, places, selectedId, onSelect }) {
+  // Carga diferida: el módulo nativo de Google Maps solo se toca si de verdad se va a usar
+  const { default: MapView, Marker, PROVIDER_GOOGLE } = require('react-native-maps');
   return (
     <View style={s.wrap}>
       <MapView
@@ -28,11 +33,21 @@ export default function NearbyMap({ coords, places, selectedId, onSelect }) {
             coordinate={{ latitude: p.latitude, longitude: p.longitude }}
             title={p.name}
             description={p.address}
-            pinColor={p.id === selectedId ? colors.primary : undefined}
+            pinColor={p.id === selectedId ? colors.primaryDark : colors.primary}
             onPress={() => onSelect(p.id)}
           />
         ))}
       </MapView>
     </View>
+  );
+}
+
+export default function NearbyMap(props) {
+  const [googleFailed, setGoogleFailed] = useState(false);
+  if (!useGoogle || googleFailed) return <OsmMap {...props} />;
+  return (
+    <ErrorBoundary fallback={<OsmMap {...props} />} onError={() => setGoogleFailed(true)}>
+      <GoogleMap {...props} />
+    </ErrorBoundary>
   );
 }

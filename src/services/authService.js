@@ -1,7 +1,11 @@
 import { getOne, run, transaction } from '../db/database';
 import { AppError } from '../utils/errors';
 import { hashPassword, randomHex, safeEqual, sha256 } from '../utils/security';
-import { cleanText, normalizeEmail, validateEmail, validatePassword, validateRegistration } from '../utils/validators';
+import { cleanText, normalizeEmail, validateEmail, validateName, validatePassword, validateRegistration } from '../utils/validators';
+import { signInCloudOnly } from './cloud/cloudAuth';
+import { downloadBackup, downloadProfilePhoto } from './cloud/cloudBackup';
+import { restoreBackup } from './accountService';
+import { savePhoto } from './profileService';
 import { NOTICE_VERSION } from '../constants/privacy';
 import { clearSession, readSession, saveSession } from './sessionStore';
 
@@ -21,24 +25,13 @@ async function createSession(userId) {
   await saveSession({ userId, token }); // SecureStore (Keychain / Keystore)
 }
 
-export async function registerUser(input) {
-  const errors = validateRegistration(input);
-  if (Object.keys(errors).length) throw new AppError(Object.values(errors)[0], errors);
-
-  const name = cleanText(input.name, 60);
-  const email = normalizeEmail(input.email);
-
-  if (await getOne('SELECT id FROM users WHERE email = ?', [email])) {
-    throw new AppError('Ya existe una cuenta con ese correo.', { email: 'Correo ya registrado.' });
-  }
-
+async function createLocalUser(name, email, password) {
   const salt = await randomHex(16);
-  const hash = await hashPassword(input.password, salt);
+  const hash = await hashPassword(password, salt);
   const now = new Date().toISOString();
 
-  let userId;
   try {
-    userId = await transaction(async (db) => {
+    return await transaction(async (db) => {
       const r = await db.runAsync(
         'INSERT INTO users (name, email, password_hash, salt, created_at) VALUES (?, ?, ?, ?, ?)',
         [name, email, hash, salt, now]
@@ -58,7 +51,20 @@ export async function registerUser(input) {
     if (String(e?.message).includes('UNIQUE')) throw new AppError('Ya existe una cuenta con ese correo.');
     throw e;
   }
+}
 
+export async function registerUser(input) {
+  const errors = validateRegistration(input);
+  if (Object.keys(errors).length) throw new AppError(Object.values(errors)[0], errors);
+
+  const name = cleanText(input.name, 60);
+  const email = normalizeEmail(input.email);
+
+  if (await getOne('SELECT id FROM users WHERE email = ?', [email])) {
+    throw new AppError('Ya existe una cuenta con ese correo.', { email: 'Correo ya registrado.' });
+  }
+
+  const userId = await createLocalUser(name, email, input.password);
   await createSession(userId);
   return { id: userId, name, email };
 }
@@ -73,7 +79,9 @@ export async function loginUser({ email, password }) {
 
   const user = await getOne('SELECT * FROM users WHERE email = ?', [e]);
   if (!user) {
-    await hashPassword(pass, 'dummy-salt'); // iguala tiempos de respuesta
+    // La cuenta no está en este teléfono (p. ej. se reinstaló la app): se intenta recuperar desde Firebase
+    const recovered = await recoverFromCloud(e, pass);
+    if (recovered) return recovered;
     throw new AppError(GENERIC);
   }
 
@@ -96,6 +104,34 @@ export async function loginUser({ email, password }) {
   await run('UPDATE users SET failed_attempts = 0, locked_until = 0 WHERE id = ?', [user.id]);
   await createSession(user.id);
   return { id: user.id, name: user.name, email: user.email };
+}
+
+// Recupera una cuenta que existe en Firebase Authentication pero no en la base local (SQLite).
+// Crea el usuario local con la misma contraseña y restaura el respaldo y la foto si existen.
+async function recoverFromCloud(email, password) {
+  const cloud = await signInCloudOnly(email, password);
+  if (!cloud) {
+    await hashPassword(password, 'dummy-salt'); // iguala tiempos de respuesta
+    return null;
+  }
+  let backup = null;
+  try {
+    backup = (await downloadBackup())?.data || null;
+  } catch (e) {}
+  const candidates = [cloud.displayName, backup?.name, 'Usuario NutriTrack'];
+  const name = candidates.map((n) => cleanText(n, 60)).find((n) => n && !validateName(n));
+  const userId = await createLocalUser(name, email, password);
+  if (backup) {
+    try {
+      await restoreBackup(userId, backup);
+    } catch (e) {}
+  }
+  try {
+    const photo = await downloadProfilePhoto();
+    if (photo) await savePhoto(userId, photo);
+  } catch (e) {}
+  await createSession(userId);
+  return { id: userId, name, email, recovered: true };
 }
 
 export async function restoreSession() {

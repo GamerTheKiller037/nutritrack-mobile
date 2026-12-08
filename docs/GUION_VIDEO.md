@@ -1,7 +1,14 @@
 # Guion del video: NutriTrack Mobile (en inglés)
 
 La rúbrica pide el video **en inglés**. Lo que dices está en **negritas con comillas** (en inglés, para leer). Lo que haces en pantalla está en español, en la línea "Mostrar".
-Duración aproximada: 7 a 8 minutos. Graba la pantalla del celular (Android: "Grabar pantalla" en el panel rápido) y, si quieres, tu cara en una esquina.
+Duración aproximada: 7 a 8 minutos.
+
+**Cómo grabar (Poco F8 Pro, HyperOS)**
+1. Ajustes > Funciones adicionales (o "Herramientas") > Grabadora de pantalla. Activa "Grabar sonido" con fuente **Micrófono**, calidad 1080p y 30 FPS. Si quieres, activa "Mostrar toques".
+2. Desliza el panel de control desde la esquina superior derecha y toca "Grabadora de pantalla" (si no está, toca el lápiz para agregarla). Toca el botón rojo para empezar.
+3. Habla cerca del celular, en un lugar callado. Para terminar, toca el botón rojo flotante. El video queda en la Galería (álbum "Grabaciones de pantalla").
+4. Las partes de GitHub y Firebase (pasos 6 y 13) son en la laptop: grábalas con la Barra de juegos de Windows (Win + Alt + R para iniciar y detener; queda en Videos > Capturas) o usa capturas de pantalla. Si no quieres unir videos, puedes saltarte esas tomas y solo decir el texto.
+5. Si te equivocas, no pasa nada: pausa, repite la frase y recorta después en el editor de la Galería, o graba por partes y únelas en CapCut.
 
 **Antes de grabar**
 - Instala el APK más reciente y crea una cuenta de prueba nueva (o ten una lista).
@@ -84,15 +91,15 @@ Mostrar: en Perfil toca "Nube, recordatorios y analítica" y activa "Recordatori
 
 ## 12. Seguridad (50 s)
 Mostrar:
-1. En inicio de sesión, escribe en el correo: `' OR 1=1 --` e intenta entrar. Muestra el mensaje de error.
-2. En el nombre de un alimento escribe `<script>alert(1)</script>` y muestra que solo se guarda como texto o se rechaza.
+1. Cierra sesión (Perfil > Cerrar sesión). En inicio de sesión, escribe en el correo: `' OR 1=1 --` e intenta entrar. Muestra el mensaje de error.
+2. Vuelve a entrar con tu cuenta. En Crear cuenta o en el nombre de un alimento escribe `<script>alert(1)</script>` y muestra que se rechaza o se guarda solo como texto.
 
 **"Security was a priority. Every input is validated with whitelists and length limits. Here I try a SQL injection attack in the login form, and the app rejects it. Here I try a script injection, and it is treated as plain text. API keys are not in the source code: they are stored as environment variables in EAS. And if an unexpected error happens, the app shows a recovery screen instead of crashing."**
 
 ## 13. Repositorio y versiones (30 s)
-Mostrar (en la computadora): el repositorio en GitHub, las ramas `master` y `develop`, y el tag `v1.0.0`.
+Mostrar (en la computadora): el repositorio en GitHub, las ramas `master` y `develop`, los tags `v1.0.0` y `v1.1.0`, y la sección Releases con el APK.
 
-**"The code is on GitHub. I used GitFlow, with a master branch for releases and a develop branch for daily work, and I tagged version one point zero. The Android APK was built in the cloud with EAS Build."**
+**"The code is on GitHub. I used GitFlow, with a master branch for releases and a develop branch for daily work, and I tagged each release. The Android APK was built in the cloud with EAS Build and is published as a GitHub release."**
 
 ## 14. Cierre (20 s)
 Mostrar: regresa al Diario de la app.

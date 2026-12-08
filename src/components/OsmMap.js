@@ -27,10 +27,25 @@ function buildHtml(coords, places, selectedId) {
   if(typeof L==='undefined'){ post('error'); return; }
   var d=${data};
   var map=L.map('map',{zoomControl:true,attributionControl:true}).setView(d.center,14);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',{
-    maxZoom:19, subdomains:'abcd',
-    attribution:'&copy; OpenStreetMap &copy; CARTO'
-  }).addTo(map);
+  // Mosaicos gratuitos SIN clave. Si el primero falla, se cambia solo al siguiente.
+  var providers=[
+    {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',opt:{maxZoom:19,attribution:'Tiles &copy; Esri &middot; OpenStreetMap'}},
+    {url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',opt:{maxZoom:19,attribution:'&copy; OpenStreetMap'}},
+    {url:'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',opt:{maxZoom:19,subdomains:'abc',attribution:'&copy; OpenStreetMap France'}}
+  ];
+  var idx=0, layer=null, errors=0, loaded=0;
+  function useProvider(i){
+    if(layer){ map.removeLayer(layer); }
+    errors=0; loaded=0;
+    layer=L.tileLayer(providers[i].url,providers[i].opt);
+    layer.on('tileload',function(){ loaded++; });
+    layer.on('tileerror',function(){
+      errors++;
+      if(errors>=4 && loaded===0 && idx<providers.length-1){ idx++; useProvider(idx); }
+    });
+    layer.addTo(map);
+  }
+  useProvider(0);
   L.circleMarker(d.center,{radius:8,color:'#ffffff',weight:3,fillColor:'#2D6CB4',fillOpacity:1}).addTo(map);
   d.places.forEach(function(p){
     var sel=p.id===d.selectedId;

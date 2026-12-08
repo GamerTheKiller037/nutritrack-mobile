@@ -56,29 +56,61 @@ const OVERPASS_SERVERS = [
   'https://overpass.kumi.systems/api/interpreter',
 ];
 
+function withTimeout(promise, ms) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('timeout')), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+async function queryOverpass(url, query) {
+  const attempt = (async () => {
+    const res = await fetchWithTimeout(
+      url,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json',
+          'User-Agent': 'NutriTrackMobile/1.0 (proyecto escolar)',
+        },
+        body: `data=${encodeURIComponent(query)}`,
+      },
+      12000
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!Array.isArray(data?.elements)) throw new Error('respuesta inválida');
+    return data;
+  })();
+  return withTimeout(attempt, 14000);
+}
+
+// Devuelve el primer resultado exitoso o null si todos fallan (sin depender de Promise.any)
+function firstSuccessful(tasks) {
+  return new Promise((resolve) => {
+    let pending = tasks.length;
+    tasks.forEach((task) => {
+      task()
+        .then((value) => resolve(value))
+        .catch(() => {
+          pending -= 1;
+          if (pending === 0) resolve(null);
+        });
+    });
+  });
+}
+
 async function searchOsm(center, t) {
   const lat = Number(center.latitude).toFixed(6);
   const lon = Number(center.longitude).toFixed(6);
   const query = `[out:json][timeout:10];${t.osm}(around:3000,${lat},${lon});out center 30;`;
-  // Servidores públicos de Overpass: si uno está saturado o bloqueado, se intenta el siguiente.
-  let json = null;
-  for (const url of OVERPASS_SERVERS) {
-    try {
-      const res = await fetchWithTimeout(
-        url,
-        { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `data=${encodeURIComponent(query)}` },
-        9000
-      );
-      if (!res.ok) continue;
-      const data = await res.json();
-      if (Array.isArray(data?.elements)) {
-        json = data;
-        break;
-      }
-    } catch (e) {
-      // siguiente servidor
-    }
-  }
+  // Servidores públicos de Overpass consultados en paralelo: gana el primero que responda.
+  // Cada intento (conexión + lectura) tiene tiempo límite, así nunca se queda cargando.
+  const json = await firstSuccessful(OVERPASS_SERVERS.map((url) => () => queryOverpass(url, query)));
   if (!json) throw new AppError('No se pudieron consultar lugares cercanos. Revisa tu conexión e intenta de nuevo.');
   return (json.elements || [])
     .map((el) => {

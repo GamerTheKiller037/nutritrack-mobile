@@ -85,7 +85,8 @@ export default function MapScreen() {
       setLoading(true);
       setError('');
       try {
-        const r = await searchNearby({ ...coords, type });
+        // Tope total de 20 s: si no hay respuesta se muestra un mensaje en lugar del spinner
+        const r = await withTimeout(searchNearby({ ...coords, type }), 20000);
         if (!alive) return;
         setPlaces(r.places);
         setSource(r.source);
@@ -94,7 +95,7 @@ export default function MapScreen() {
       } catch (e) {
         if (alive) {
           setPlaces([]);
-          setError(toMessage(e, 'No se pudieron consultar lugares cercanos.'));
+          setError(toMessage(e, 'No se pudieron consultar lugares cercanos a tiempo. Cambia de categoría para reintentar o usa el botón de Google Maps.'));
         }
       } finally {
         if (alive) setLoading(false);
@@ -168,6 +169,13 @@ export default function MapScreen() {
               onPress={() => Linking.openURL(mapsSearchUrl(current.query, coords)).catch(() => {})}
               style={{ marginBottom: 12 }}
             />
+          ) : null}
+
+          {coords && !loading && !error && source && !places.length ? (
+            <View style={s.info}>
+              <Info size={18} color={colors.muted} />
+              <Text style={s.infoText}>No se encontraron lugares de este tipo a menos de 3 km. Prueba otra categoría o búscalo en Google Maps.</Text>
+            </View>
           ) : null}
 
           {source && places.length ? <Text style={s.meta}>Lugares: {source} · Mapa: {mapsConfigured ? 'Google Maps' : 'OpenStreetMap'} · Rutas: Google Maps</Text> : null}

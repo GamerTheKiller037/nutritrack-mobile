@@ -19,6 +19,8 @@ const Input = forwardRef(function Input({ label, icon: Icon, error, secure = fal
           secureTextEntry={hidden}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
+          maxLength={200}
+          autoCorrect={false}
           {...props}
         />
         {secure ? (

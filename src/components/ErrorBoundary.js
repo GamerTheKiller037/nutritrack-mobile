@@ -1,10 +1,14 @@
 import React from 'react';
 
-// Atrapa errores de render de una sección (por ejemplo, el mapa) para que nunca cierren la app.
+/**
+ * Atrapa errores de dibujo en sus hijos para que una falla no cierre la app.
+ * - fallback: elemento a mostrar, o función (reset) => elemento para poder reintentar.
+ */
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
     this.state = { failed: false };
+    this.reset = () => this.setState({ failed: false });
   }
 
   static getDerivedStateFromError() {
@@ -16,7 +20,11 @@ export default class ErrorBoundary extends React.Component {
   }
 
   render() {
-    if (this.state.failed) return this.props.fallback ?? null;
+    if (this.state.failed) {
+      const { fallback } = this.props;
+      if (typeof fallback === 'function') return fallback(this.reset);
+      return fallback ?? null;
+    }
     return this.props.children;
   }
 }

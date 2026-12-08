@@ -50,7 +50,7 @@ function buildHtml(coords, places, selectedId) {
   d.places.forEach(function(p){
     var sel=p.id===d.selectedId;
     var m=L.circleMarker([p.lat,p.lng],{radius:sel?10:7,color:'#ffffff',weight:2,fillColor:sel?'#16513E':'#1F6F54',fillOpacity:1}).addTo(map);
-    m.bindTooltip(p.name);
+    var label=document.createElement('span'); label.textContent=p.name; m.bindTooltip(label); // texto plano: evita XSS
     m.on('click',function(){ post('select:'+p.id); });
   });
   post('ready');

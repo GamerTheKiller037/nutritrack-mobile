@@ -37,20 +37,40 @@ async function post(url, body) {
 
 // Inicia sesión en la nube con las mismas credenciales (crea la cuenta si no existe).
 // isNew = true en el registro: se intenta crear primero para evitar una petición fallida.
-export async function connectCloud(email, password, isNew = false) {
+export async function connectCloud(email, password, isNew = false, displayName = '') {
   if (!cloudConfigured) return null;
   const body = { email, password, returnSecureToken: true };
   const first = isNew ? 'signUp' : 'signInWithPassword';
   const second = isNew ? 'signInWithPassword' : 'signUp';
   let json;
+  let created = isNew;
   try {
     json = await post(`${AUTH}:${first}${keyParam()}`, body);
   } catch (e) {
     json = await post(`${AUTH}:${second}${keyParam()}`, body);
+    created = !isNew;
   }
   const tokens = toTokens(json);
   await saveTokens(tokens);
+  // Guarda el nombre en la cuenta de Firebase para poder recuperarlo al reinstalar la app
+  if (created && displayName) {
+    post(`${AUTH}:update${keyParam()}`, { idToken: tokens.idToken, displayName, returnSecureToken: false }).catch(() => {});
+  }
   return tokens;
+}
+
+// Solo inicia sesión (nunca crea cuenta). Se usa para recuperar una cuenta tras reinstalar la app.
+// Devuelve { tokens, displayName } o null si el correo/contraseña no existen en Firebase.
+export async function signInCloudOnly(email, password) {
+  if (!cloudConfigured) return null;
+  try {
+    const json = await post(`${AUTH}:signInWithPassword${keyParam()}`, { email, password, returnSecureToken: true });
+    const tokens = toTokens(json);
+    await saveTokens(tokens);
+    return { tokens, displayName: String(json.displayName || '') };
+  } catch (e) {
+    return null;
+  }
 }
 
 export async function getCloudSession() {

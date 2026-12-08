@@ -8,7 +8,7 @@ export async function onSignedIn(user, { password, event } = {}) {
     setAnalyticsEnabled((await getSetting(user.id, 'analytics_enabled', '1')) === '1');
   } catch (e) {}
   if (event) track(event, { method: 'email' });
-  if (password) connectCloud(user.email, password, event === 'sign_up').catch(() => {});
+  if (password) connectCloud(user.email, password, event === 'sign_up', user.name).catch(() => {});
   try {
     await setMealReminders((await getSetting(user.id, 'reminders_meals', '0')) === '1', true);
     await setWaterReminders((await getSetting(user.id, 'reminders_water', '0')) === '1', true);

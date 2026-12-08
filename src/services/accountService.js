@@ -28,7 +28,8 @@ export async function buildBackup(userId) {
     'SELECT day, meal, name, grams, kcal, protein, carbs, fat FROM food_entries WHERE user_id = ? ORDER BY day DESC, created_at DESC LIMIT 2500',
     [userId]
   );
-  return { version: 1, createdAt: new Date().toISOString(), profile, entries };
+  const user = await getOne('SELECT name FROM users WHERE id = ?', [userId]);
+  return { version: 1, createdAt: new Date().toISOString(), name: user?.name || '', profile, entries };
 }
 
 // Los datos de la nube son NO confiables: se validan igual que una entrada del usuario.
